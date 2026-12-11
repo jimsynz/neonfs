@@ -21,8 +21,7 @@ defmodule NeonFS.Integration.MixProject do
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
-      version: @version,
-      hex: [ignore_advisories: ignored_advisories()]
+      version: @version
     ]
   end
 
@@ -44,20 +43,6 @@ defmodule NeonFS.Integration.MixProject do
   def application do
     [
       extra_applications: [:logger, :crypto]
-    ]
-  end
-
-  # cowlib is transitive (`grpc_server` -> `cowboy` -> `cowlib`) and its newest
-  # release still carries this, so there is nothing to upgrade to. It names a
-  # cowlib function this project never reaches — structured-header escaping,
-  # where non-VCHAR bytes survive and a header can carry a response split — and
-  # the cowboy here serves gRPC and nothing else. Remove the entry when a fixed
-  # cowlib ships; an ignore list nobody revisits is how a real exposure gets
-  # inherited.
-  defp ignored_advisories do
-    [
-      # HTTP Response Splitting in cow_http_struct_hd:escape_string/2
-      "EEF-CVE-2026-43966"
     ]
   end
 
@@ -111,6 +96,16 @@ defmodule NeonFS.Integration.MixProject do
       {:neonfs_test_support,
        git: "https://harton.dev/project-neon/neonfs_test_support.git",
        tag: "v0.6.1",
+       override: true,
+       runtime: false},
+      # grpc_server 1.1.0 crashes on start when listening on a unix socket, as
+      # containerd and csi do. Pinned here as well as in those packages so the
+      # suite runs the fixed commit whichever tags it pins. Return to the hex
+      # package once a release after 1.1.0 includes this commit.
+      {:grpc_server,
+       git: "https://github.com/elixir-grpc/grpc.git",
+       ref: "8a14dc90be7e018c38a83da2527ac21b4d68090f",
+       sparse: "grpc_server",
        override: true,
        runtime: false},
       {:jason, "~> 1.0"},
